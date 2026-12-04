@@ -350,6 +350,11 @@ export async function onRequest(context: PagesFunctionContext) {
     return errorResponse("invalid_origin", 403);
   }
 
+  // Public Preview URLs must never use the production email configuration.
+  if (new URL(context.request.url).origin !== "https://www.borgafoods.com") {
+    return errorResponse("service_unavailable", 503);
+  }
+
   if (
     !context.request.headers.get("Content-Type")?.startsWith("application/json")
   ) {
@@ -414,7 +419,8 @@ export async function onRequest(context: PagesFunctionContext) {
     return errorResponse("service_unavailable", 503);
   }
 
-  const requestId = `BF-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
+  // Resend requires the email body to stay identical when retrying a key.
+  const requestId = `BF-${parsed.data.submissionId.slice(0, 8).toUpperCase()}`;
 
   try {
     const providerMessageId = await sendQuotationEmail(
