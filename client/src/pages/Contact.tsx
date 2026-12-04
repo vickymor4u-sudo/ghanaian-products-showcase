@@ -121,7 +121,9 @@ export default function Contact() {
     useState<SubmissionStatus | null>(null);
   const [securityCheckError, setSecurityCheckError] = useState(false);
   const [website, setWebsite] = useState("");
-  const submissionIdRef = useRef(crypto.randomUUID());
+  const submissionAttemptRef = useRef<{ details: string; id: string } | null>(
+    null
+  );
 
   const handleChange = (
     e: React.ChangeEvent<
@@ -188,12 +190,16 @@ export default function Contact() {
     setIsSubmitting(true);
 
     try {
+      const details = JSON.stringify(formData);
+      if (submissionAttemptRef.current?.details !== details) {
+        submissionAttemptRef.current = { details, id: crypto.randomUUID() };
+      }
       const response = await fetch(EXPORT_QUOTE_API_PATH, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...formData,
-          submissionId: submissionIdRef.current,
+          submissionId: submissionAttemptRef.current.id,
           sourcePath: "/contact",
           website,
           turnstileToken,
@@ -214,13 +220,10 @@ export default function Contact() {
             "Your enquiry has been received by BorgaFoods. Please keep the request ID for reference.",
           requestId: responseBody.requestId,
         });
-        trackSuccessfulInquiry(
-          formData.inquiryType,
-          formData.productSelection
-        );
+        trackSuccessfulInquiry(formData.inquiryType, formData.productSelection);
         setFormData(createInitialFormData());
         setWebsite("");
-        submissionIdRef.current = crypto.randomUUID();
+        submissionAttemptRef.current = null;
       } else {
         setSubmissionStatus({
           type: "error",
@@ -251,26 +254,26 @@ export default function Contact() {
     formData.inquiryType === "catalogue"
       ? "Request Product Catalogue"
       : formData.inquiryType === "export_quote"
-      ? "Request Export Quote"
-      : formData.inquiryType === "wholesale"
-        ? "Request Wholesale Supply"
-        : formData.inquiryType === "distribution"
-          ? "Discuss Distribution"
-          : formData.inquiryType === "private_label"
-            ? "Private-label Discovery"
-            : "Business Inquiry Form";
+        ? "Request Export Quote"
+        : formData.inquiryType === "wholesale"
+          ? "Request Wholesale Supply"
+          : formData.inquiryType === "distribution"
+            ? "Discuss Distribution"
+            : formData.inquiryType === "private_label"
+              ? "Private-label Discovery"
+              : "Business Inquiry Form";
   const submitLabel =
     formData.inquiryType === "catalogue"
       ? "Send Catalogue Request"
       : formData.inquiryType === "wholesale"
-      ? "Submit Wholesale Enquiry"
-      : formData.inquiryType === "distribution"
-        ? "Submit Distribution Enquiry"
-        : formData.inquiryType === "private_label"
-          ? "Submit Private-label Enquiry"
-          : isGeneralForm
-            ? "Send Enquiry"
-            : "Submit Export Enquiry";
+        ? "Submit Wholesale Enquiry"
+        : formData.inquiryType === "distribution"
+          ? "Submit Distribution Enquiry"
+          : formData.inquiryType === "private_label"
+            ? "Submit Private-label Enquiry"
+            : isGeneralForm
+              ? "Send Enquiry"
+              : "Submit Export Enquiry";
 
   return (
     <div className="min-h-screen bg-background">
@@ -419,7 +422,9 @@ export default function Contact() {
                       className="w-full px-4 py-2 border border-border rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
                     >
                       <option value="general">General business inquiry</option>
-                      <option value="catalogue">Product catalogue request</option>
+                      <option value="catalogue">
+                        Product catalogue request
+                      </option>
                       <option value="export_quote">Export quotation</option>
                       <option value="wholesale">Wholesale supply</option>
                       <option value="distribution">
@@ -688,7 +693,8 @@ export default function Contact() {
                         htmlFor="productSelection"
                         className="block text-sm font-semibold text-foreground mb-2"
                       >
-                        Product Selection {allowsOptionalProduct ? "(optional)" : "*"}
+                        Product Selection{" "}
+                        {allowsOptionalProduct ? "(optional)" : "*"}
                       </label>
                       <select
                         id="productSelection"

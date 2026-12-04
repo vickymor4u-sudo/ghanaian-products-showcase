@@ -33,20 +33,24 @@ function createContext(
   options: {
     method?: string;
     origin?: string;
+    url?: string;
     contentType?: string;
     env?: Record<string, string>;
   } = {}
 ) {
   const method = options.method ?? "POST";
   return {
-    request: new Request("https://www.borgafoods.com/api/export-quote", {
-      method,
-      headers: {
-        Origin: options.origin ?? "https://www.borgafoods.com",
-        "Content-Type": options.contentType ?? "application/json",
-      },
-      body: method === "GET" ? undefined : JSON.stringify(body),
-    }),
+    request: new Request(
+      options.url ?? "https://www.borgafoods.com/api/export-quote",
+      {
+        method,
+        headers: {
+          Origin: options.origin ?? "https://www.borgafoods.com",
+          "Content-Type": options.contentType ?? "application/json",
+        },
+        body: method === "GET" ? undefined : JSON.stringify(body),
+      }
+    ),
     env: {
       EXPORT_QUOTE_FROM_EMAIL: "sender@example.com",
       EXPORT_QUOTE_NOTIFICATION_EMAIL: "internal@example.com",
@@ -63,6 +67,19 @@ afterEach(() => {
 });
 
 describe("POST /api/export-quote", () => {
+  it("blocks Preview before calling external services, even with mail bindings", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const origin = "https://preview.ghanaian-products-showcase.pages.dev";
+    const response = await onRequest(
+      createContext(validSubmission, {
+        origin,
+        url: `${origin}/api/export-quote`,
+      })
+    );
+    expect(response.status).toBe(503);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
   it("rejects unsupported methods and cross-origin requests", async () => {
     const methodResponse = await onRequest(
       createContext(undefined, { method: "GET" })
@@ -420,4 +437,128 @@ describe("POST /api/export-quote", () => {
       /supplier name|supplier brand|private-label eligibility|source alignment|internal pricing/i
     );
   });
+
+  it("replays an accepted distribution enquiry after the provider response is lost", async () => {
+    const accepted = new Map<string, string>();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, options: RequestInit) => {
+        if (url.includes("siteverify")) {
+          return Response.json({
+            success: true,
+            hostname: "www.borgafoods.com",
+            action: "export_quote",
+          });
+        }
+        const key = new Headers(options.headers).get("Idempotency-Key")!;
+        const body = String(options.body);
+        if (accepted.has(key) && accepted.get(key) !== body) {
+          return Response.json(
+            { name: "invalid_idempotent_request" },
+            { status: 409 }
+          );
+        }
+        const first = accepted.size === 0;
+        accepted.set(key, body);
+        if (first)
+          throw new Error(
+            "Provider accepted the email but its response was lost"
+          );
+        return Response.json({ id: key });
+      })
+    );
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    vi.spyOn(console, "info").mockImplementation(() => undefined);
+
+    const submission = {
+      ...validSubmission,
+      inquiryType: "distribution",
+      buyerCategory: "distributor",
+    };
+    expect((await onRequest(createContext(submission))).status).toBe(502);
+    const original = JSON.parse([...accepted.values()][0]) as {
+      subject: string;
+    };
+    const reference = original.subject.match(/BF-[A-F0-9]{8}$/)?.[0];
+    expect(reference).toBeDefined();
+    const retry = await onRequest(
+      createContext({ ...submission, turnstileToken: "fresh-token" })
+    );
+    expect(retry.status).toBe(201);
+    expect(await retry.json()).toEqual({ ok: true, requestId: reference });
+    expect(accepted.size).toBe(1);
+
+    const next = await onRequest(
+      createContext({
+        ...submission,
+        submissionId: "3c5e4beb-5faa-4a71-a0f7-a376acb6080e",
+      })
+    );
+    expect(next.status).toBe(201);
+    expect(await next.json()).not.toMatchObject({ requestId: reference });
+    expect(accepted.size).toBe(2);
+  });
+
+  it.each([
+    ["export_quote", {}],
+    ["wholesale", { buyerCategory: "wholesaler" }],
+    ["distribution", { buyerCategory: "distributor" }],
+    [
+      "private_label",
+      {
+        productSelection: "fufu-borga",
+        message:
+          "Please review our preferred Fufu Borga specifications and packaging requirements.",
+      },
+    ],
+    ["catalogue", { productSelection: "", estimatedQuantity: "" }],
+    ["general", { productSelection: "", estimatedQuantity: "" }],
+  ] as const)(
+    "routes a %s notification only to the configured company mailbox",
+    async (inquiryType, overrides) => {
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValueOnce(
+          Response.json({
+            success: true,
+            hostname: "www.borgafoods.com",
+            action: "export_quote",
+          })
+        )
+        .mockResolvedValueOnce(Response.json({ id: `resend-${inquiryType}` }));
+      vi.stubGlobal("fetch", fetchMock);
+      vi.spyOn(console, "info").mockImplementation(() => undefined);
+
+      const response = await onRequest(
+        createContext(
+          { ...validSubmission, inquiryType, ...overrides },
+          {
+            env: {
+              EXPORT_QUOTE_FROM_EMAIL: "enquiries@borgafoods.com",
+              EXPORT_QUOTE_NOTIFICATION_EMAIL: "export@borgafoods.com",
+            },
+          }
+        )
+      );
+
+      expect(response.status).toBe(201);
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+
+      const [, resendOptions] = fetchMock.mock.calls[1] as [
+        string,
+        RequestInit,
+      ];
+      const email = JSON.parse(String(resendOptions.body)) as Record<
+        string,
+        unknown
+      >;
+
+      expect(email.to).toEqual(["export@borgafoods.com"]);
+      expect(email.from).toBe(
+        "BorgaFoods Export Quote <enquiries@borgafoods.com>"
+      );
+      expect(email.reply_to).toBe(validSubmission.email);
+      expect(JSON.stringify(email)).not.toContain("vickymor4u@gmail.com");
+    }
+  );
 });
