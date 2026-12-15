@@ -51,7 +51,7 @@ export default function About() {
               </p>
               <p className="text-lg text-foreground mb-4 leading-relaxed">
                 We operate international trading activities with operational
-                presence in both Ghana (Tema) and China (Hangzhou), allowing us
+                presence in both Ghana (Tema) and China, allowing us
                 to bridge African production with international market
                 expectations.
               </p>

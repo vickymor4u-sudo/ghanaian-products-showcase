@@ -117,11 +117,10 @@ export default function Footer() {
               <li className="flex items-start gap-3">
                 <Phone size={18} className="mt-0.5 flex-shrink-0" />
                 <div>
-                  <p>Ghana: +233 555 362 208</p>
-                  <p className="text-background/70">
-                    WhatsApp: +86 135 1681 8572
-                  </p>
-                  <p className="text-background/70">China: +86 135 1681 8572</p>
+                  <a href="tel:+233555362208">Phone: +233 555 362 208</a>
+                  <a className="block text-background/70" href="https://wa.me/233270623223">
+                    WhatsApp: +233 270 623 223
+                  </a>
                 </div>
               </li>
               <li className="flex items-start gap-3">
@@ -136,8 +135,9 @@ export default function Footer() {
               <li className="flex items-start gap-3">
                 <MapPin size={18} className="mt-0.5 flex-shrink-0" />
                 <div>
-                  <p>Tema, Greater Accra, Ghana</p>
-                  <p className="text-background/70">Hangzhou, China</p>
+                  <p>Sakumono Estate Junction Site 8</p>
+                  <p>BM550 JUPITER RD, GT-280-7293</p>
+                  <p className="text-background/70">Tema, Ghana</p>
                 </div>
               </li>
             </ul>
