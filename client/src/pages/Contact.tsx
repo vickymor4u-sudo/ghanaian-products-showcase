@@ -314,11 +314,12 @@ export default function Contact() {
                       Supply & Demand Worldwide Ltd.
                     </p>
                     <p className="text-foreground">
-                      C 16 Sakumono Estate Junction Site 8
+                      Sakumono Estate Junction Site 8
                     </p>
                     <p className="text-foreground">
-                      Tema, Greater Accra Region, Ghana
+                      BM550 JUPITER RD, GT-280-7293
                     </p>
+                    <p className="text-foreground">Tema, Ghana</p>
                     <p className="text-foreground mt-3">
                       <a
                         href="tel:+233555362208"
@@ -329,34 +330,12 @@ export default function Contact() {
                     </p>
                     <p className="text-foreground">
                       <a
-                        href="https://wa.me/8613516818572"
+                        href="https://wa.me/233270623223"
                         target="_blank"
                         rel="noopener noreferrer"
                         className="text-primary hover:underline"
                       >
-                        +86 135 1681 8572 (WhatsApp)
-                      </a>
-                    </p>
-                  </div>
-                </div>
-
-                <div>
-                  <div className="flex items-center gap-4 mb-3">
-                    <MapPin size={24} className="text-primary" />
-                    <h3 className="text-lg font-bold text-foreground">
-                      🇨🇳 China Office
-                    </h3>
-                  </div>
-                  <div className="ml-10 space-y-2">
-                    <p className="text-foreground">
-                      Hangzhou, Zhejiang Province
-                    </p>
-                    <p className="text-foreground mt-3">
-                      <a
-                        href="tel:+8613516818572"
-                        className="text-primary hover:underline"
-                      >
-                        +86 135 1681 8572
+                        +233 270 623 223 (WhatsApp)
                       </a>
                     </p>
                   </div>
