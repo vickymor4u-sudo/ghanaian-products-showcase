@@ -54,16 +54,10 @@ export default function SchemaMarkup({
         address: [
           {
             "@type": "PostalAddress",
-            streetAddress: "C 16 Sakumono Estate Junction Site 8",
+            streetAddress: "Sakumono Estate Junction Site 8, BM550 JUPITER RD, GT-280-7293",
             addressLocality: "Tema",
             addressRegion: "Greater Accra",
             addressCountry: "GH",
-          },
-          {
-            "@type": "PostalAddress",
-            addressLocality: "Hangzhou",
-            addressRegion: "Zhejiang",
-            addressCountry: "CN",
           },
         ],
         contactPoint: [
@@ -76,10 +70,8 @@ export default function SchemaMarkup({
           },
           {
             "@type": "ContactPoint",
-            telephone: "+86-135-1681-8572",
-            contactType: "sales",
-            areaServed: ["CN", "AS"],
-            availableLanguage: ["English", "Chinese"],
+            url: "https://wa.me/233270623223",
+            contactType: "WhatsApp",
           },
         ],
         email: EXPORT_ENQUIRY_EMAIL,
