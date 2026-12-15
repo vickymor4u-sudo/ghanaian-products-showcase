@@ -173,8 +173,8 @@ export default function Wholesale() {
               market and want to develop a reliable Ghanaian food range.
               Partnership scope is agreed according to product availability,
               market requirements, and a practical supply plan. BorgaFoods
-              operates with presence in both Ghana (Tema) and China
-              (Hangzhou), supporting distributor conversations across Asia
+              operates with presence in both Ghana (Tema) and China,
+              supporting distributor conversations across Asia
               and Africa.
             </p>
           </div>
